@@ -17,13 +17,17 @@ jobs:
   # NOTE: the YAML runner (integration-yaml-tests.yml) uses the low-level client, which is Utf8Json-only and ignores
   # OSC_USE_STJ, so it is intentionally not dual-engine. See dev-docs/system-text-json-migration.md.
   integration-opensearch:
-    name: neural ${{ matrix.os }} ${{ matrix.version }}
+    name: neural ${{ matrix.os }} ${{ matrix.version }} ${{ matrix.tunable }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
         version: [2.8.0, 2.6.0]
+        tunable: ['']
+        include:
+          - { os: ubuntu-26.04, version: 2.8.0, tunable: 'glibc.rtld.execstack=2', engine: { name: utf8json, use_stj: 'false' } }
+          - { os: ubuntu-26.04, version: 2.6.0, tunable: 'glibc.rtld.execstack=2', engine: { name: utf8json, use_stj: 'false' } }
         engine:
           - name: utf8json
             use_stj: 'false'
@@ -51,6 +55,7 @@ jobs:
         working-directory: client
         env:
           OSC_USE_STJ: ${{ matrix.engine.use_stj }}
+          GLIBC_TUNABLES: ${{ matrix.tunable }}
 
       - name: Upload test report
         if: failure()
